@@ -60,8 +60,8 @@ all: main-build
 main-build: PAN_TILT_CONTROLLER.elf secondary-outputs
 
 # Tool invocations
-PAN_TILT_CONTROLLER.elf PAN_TILT_CONTROLLER.map: $(OBJS) $(USER_OBJS) C:\Users\Yassin\STM32CubeIDE\workspace_1.17.0\PAN_TILT_CONTROLLER\STM32F407VETX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
-	arm-none-eabi-gcc -o "PAN_TILT_CONTROLLER.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m4 -T"C:\Users\Yassin\STM32CubeIDE\workspace_1.17.0\PAN_TILT_CONTROLLER\STM32F407VETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="PAN_TILT_CONTROLLER.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+PAN_TILT_CONTROLLER.elf PAN_TILT_CONTROLLER.map: $(OBJS) $(USER_OBJS) C:\Users\oubra\OneDrive\Desktop\PTZ_controller\pan_tilt_controller\STM32F407VETX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
+	arm-none-eabi-gcc -o "PAN_TILT_CONTROLLER.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m4 -T"C:\Users\oubra\OneDrive\Desktop\PTZ_controller\pan_tilt_controller\STM32F407VETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="PAN_TILT_CONTROLLER.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
 	@echo 'Finished building target: $@'
 	@echo ' '
 

@@ -27,6 +27,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include"stepper_motor.h"
 
 /* USER CODE END Includes */
 
@@ -70,6 +71,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
+	stepper_cfg_t cfg_1 = { .motor=STEPPER1 , .enable = 1 , .dir=1, .speed=50};
 
   /* USER CODE END 1 */
 
@@ -103,11 +105,7 @@ int main(void)
   MX_USART2_UART_Init();
   MX_USART6_UART_Init();
   /* USER CODE BEGIN 2 */
-
-  HAL_TIM_Base_Init(&htim1);
-  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
-
-  HAL_GPIO_WritePin(LVL_OE_GPIO_Port, LVL_OE_Pin, RESET);
+  stepper_Init(cfg_1);
 
   /* USER CODE END 2 */
 
@@ -115,6 +113,7 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	stepper_Start(cfg_1);
 	for(uint8_t i = LED1_Pin; i < LED5_Pin; i++) {
 	  HAL_GPIO_TogglePin(GPIOE, i);
 	  HAL_Delay(500);

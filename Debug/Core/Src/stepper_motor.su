@@ -1,0 +1,3 @@
+../Core/Src/stepper_motor.c:4:6:stepper_Init	16	static
+../Core/Src/stepper_motor.c:13:6:stepper_Start	24	static
+../Core/Src/stepper_motor.c:32:6:stepper_Stop	16	static
