@@ -1,25 +1,45 @@
-#ifndef STEPPER_MOTOR_H
-#define STEPPER_MOTOR_H
+/*
+ * StepMotor_lib.h
+ *
+ *  Created on: Apr 22, 2025
+ *      Author: ilbeyli
+ */
 
-#include"stm32f4xx.h"
-#include"tim.h"
+#ifndef INC_STEPPPER_MOTOR_H_
+#define INC_STEPPPER_MOTOR_H_
 
-typedef enum
-{
-	STEPPER1=0,
-	STEPPER2
-}steppermotor;
+#include "stm32f4xx.h"
 
-typedef struct
-{
-	steppermotor motor;
-	uint8_t speed;
-	uint8_t enable;
-	uint8_t dir ;
-}stepper_cfg_t;
+typedef enum{
+	CCW, // clockcounterwise
+	CW   // clockwise
+}direction_e;
 
-void stepper_Init(stepper_cfg_t cfg);
-void stepper_Start(stepper_cfg_t cfg);
-void stepper_Stop(stepper_cfg_t cfg);
+typedef enum{
+	MOTOR_ON,
+	MOTOR_OFF
+}state_e;
 
-#endif
+typedef struct{
+	TIM_HandleTypeDef *tim_handle;
+	uint32_t tim_channel;
+
+	GPIO_TypeDef *dir_portx;
+	uint32_t dir_pin;
+
+	struct{
+		int counter;
+		int state;
+		int step;
+	}m_set;
+}m_cnfg_s;
+
+void stepper_motor_init(m_cnfg_s *motor_conf, TIM_HandleTypeDef *tim_handle,
+		uint32_t tim_channel, GPIO_TypeDef *dir_portx, uint32_t dir_pin);
+
+void startMotor(m_cnfg_s* motor_conf, direction_e direction, int step);
+
+void stopMotor(m_cnfg_s *motor_conf);
+void rotateAngle(m_cnfg_s *motor,float angle_deg,direction_e direction);
+
+#endif /* INC_STEPMOTOR_LIB_H_ */

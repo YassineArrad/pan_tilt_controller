@@ -1,3 +1,4 @@
-../Core/Src/stepper_motor.c:4:6:stepper_Init	1
-../Core/Src/stepper_motor.c:13:6:stepper_Start	2
-../Core/Src/stepper_motor.c:32:6:stepper_Stop	2
+../Core/Src/stepper_motor.c:16:6:stepper_motor_init	1
+../Core/Src/stepper_motor.c:27:6:startMotor	5
+../Core/Src/stepper_motor.c:44:6:rotateAngle	1
+../Core/Src/stepper_motor.c:52:6:stopMotor	2

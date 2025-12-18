@@ -1,43 +1,59 @@
-#include"stepper_motor.h"
+/*
+ * StepMotor_lib.c
+ *
+ *  Created on: Apr 22, 2025
+ *      Author: ilbeyli
+ */
 
 
-void stepper_Init(stepper_cfg_t cfg)
+#include "stepper_motor.h"
+#include"tim.h"
+#define STEPS_PER_REV      200
+#define MICROSTEPPING      16
+#define STEPS_PER_360      (STEPS_PER_REV * MICROSTEPPING)
+
+
+void stepper_motor_init(m_cnfg_s *motor_conf, TIM_HandleTypeDef *tim_handle,uint32_t tim_channel, GPIO_TypeDef *dir_portx, uint32_t dir_pin){
+	motor_conf->tim_handle = tim_handle;
+	motor_conf->tim_channel= tim_channel;
+	motor_conf->dir_portx = dir_portx;
+	motor_conf->dir_pin = dir_pin;
+	motor_conf->m_set.state = MOTOR_OFF;
+	motor_conf->m_set.counter = 0;
+	motor_conf->m_set.step = 0;
+
+	}
+
+void startMotor(m_cnfg_s* motor_conf, direction_e direction, int step){
+	if(motor_conf->m_set.state == MOTOR_OFF){
+		motor_conf->m_set.step = step;
+		motor_conf->m_set.state = MOTOR_ON;
+		motor_conf->m_set.counter = 0;
+//		TIM1->CCR1 = (TIM1->ARR)/10;
+		switch(direction){
+			case CW:
+				HAL_GPIO_WritePin(motor_conf->dir_portx, motor_conf->dir_pin, 1);
+				break;
+			case CCW:
+				HAL_GPIO_WritePin(motor_conf->dir_portx, motor_conf->dir_pin, 0);
+				break;
+		}
+		if (0 != step) {HAL_TIM_PWM_Start_IT(motor_conf->tim_handle, motor_conf->tim_channel);}
+	}
+}
+void rotateAngle(m_cnfg_s *motor,float angle_deg,direction_e direction)
 {
-	  HAL_GPIO_WritePin(LVL_OE_GPIO_Port, LVL_OE_Pin, RESET);
-	  cfg.enable = 0;
-	  cfg.dir = 0 ;
-	  cfg.motor = STEPPER1;
-	  cfg.speed = 20;
+    int steps = (int)((angle_deg * STEPS_PER_360) / 360.0f);
+
+    startMotor(motor, direction, steps);
 }
 
-void stepper_Start(stepper_cfg_t cfg)
-{
-  HAL_TIM_Base_Init(&htim1);
-  if(cfg.motor == STEPPER1)
-  {
-	  HAL_GPIO_WritePin(ENN1_GPIO_Port, ENN1_Pin, cfg.enable ? GPIO_PIN_SET:GPIO_PIN_RESET);
-	  HAL_GPIO_WritePin(DIR1_GPIO_Port, DIR1_Pin, cfg.dir ? GPIO_PIN_SET:GPIO_PIN_RESET);
-	   TIM1->CCR4 = TIM1->ARR * (cfg.speed * 0.01);
-	   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
-  }
-  else
-  {
-	  HAL_GPIO_WritePin(ENN2_GPIO_Port, ENN2_Pin, cfg.enable ? GPIO_PIN_SET:GPIO_PIN_RESET);
-	  HAL_GPIO_WritePin(DIR2_GPIO_Port, DIR2_Pin, cfg.dir ? GPIO_PIN_SET:GPIO_PIN_RESET);
-	  TIM1->CCR4 = TIM1->ARR * (cfg.speed * 0.01);
-	  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
-  }
-}
 
-void stepper_Stop(stepper_cfg_t cfg)
-{
-	  if(cfg.motor == STEPPER1)
-	  {
-		 HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_1);
-	  }
-	  else
-	  {
-		  HAL_TIM_PWM_Stop(&htim1, TIM_CHANNEL_2);
-	  }
-
+void stopMotor(m_cnfg_s *motor_conf){
+	if (motor_conf->m_set.counter == motor_conf->m_set.step){
+		HAL_TIM_PWM_Stop_IT(motor_conf->tim_handle, motor_conf->tim_channel);
+		motor_conf->m_set.counter= 0;
+		motor_conf->m_set.step= 0;
+		motor_conf->m_set.state= MOTOR_OFF;
+	}
 }

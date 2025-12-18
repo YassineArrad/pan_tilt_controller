@@ -28,6 +28,11 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include"stepper_motor.h"
+#define PACKET_SIZE 7
+
+uint8_t rx_data;
+uint8_t rx_buffer[PACKET_SIZE];
+uint8_t rx_index = 0;
 
 /* USER CODE END Includes */
 
@@ -39,6 +44,7 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -49,6 +55,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+m_cnfg_s stepperMotor;
 
 /* USER CODE END PV */
 
@@ -60,6 +67,36 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void HAL_TIM_PWM_PulseFinishedCallback(TIM_HandleTypeDef *htim)
+{
+    if (htim->Instance == TIM1 &&
+        htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1)
+    {
+//    	HAL_GPIO_TogglePin(STEP2_GPIO_Port, STEP2_Pin);
+        stepperMotor.m_set.counter++;
+
+        if (stepperMotor.m_set.counter >= stepperMotor.m_set.step)
+        {
+            stopMotor(&stepperMotor);
+        }
+    }
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance == USART3)
+    {
+        rx_buffer[rx_index++] = rx_data;
+
+        if (rx_index >= PACKET_SIZE)
+        {
+            rx_index = 0;
+
+        }
+        HAL_UART_Receive_IT(&huart3, &rx_data, 1);
+    }
+}
+
 
 /* USER CODE END 0 */
 
@@ -71,7 +108,8 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-	stepper_cfg_t cfg_1 = { .motor=STEPPER1 , .enable = 1 , .dir=1, .speed=50};
+//	stepper_cfg_t cfg_1 = { .motor=STEPPER1 , .enable = 1 , .dir=1, .speed=1};
+//	stepper_cfg_t cfg_2 = { .motor=STEPPER2 , .enable = 1 , .dir=1, .speed=50};
 
   /* USER CODE END 1 */
 
@@ -81,6 +119,7 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
+  stepper_motor_init(&stepperMotor, &htim1, TIM_CHANNEL_1,DIR1_GPIO_Port,DIR1_Pin);
 
   /* USER CODE END Init */
 
@@ -105,7 +144,12 @@ int main(void)
   MX_USART2_UART_Init();
   MX_USART6_UART_Init();
   /* USER CODE BEGIN 2 */
-  stepper_Init(cfg_1);
+//  startMotor(&stepperMotor, CW, 3200);
+  HAL_GPIO_WritePin(LVL_OE_GPIO_Port, LVL_OE_Pin, 0);
+  HAL_GPIO_WritePin(ENN1_GPIO_Port,ENN1_Pin, 0);
+  HAL_UART_Receive_IT(&huart3, &rx_data, 1);
+  rotateAngle(&stepperMotor, 90, CW);
+//  stepper_Stop(cfg_1);
 
   /* USER CODE END 2 */
 
@@ -113,11 +157,10 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	stepper_Start(cfg_1);
-	for(uint8_t i = LED1_Pin; i < LED5_Pin; i++) {
-	  HAL_GPIO_TogglePin(GPIOE, i);
-	  HAL_Delay(500);
-	}
+//	for(uint8_t i = LED1_Pin; i < LED5_Pin; i++) {
+//	  HAL_GPIO_TogglePin(GPIOE, i);
+//	  HAL_Delay(500);
+//	}
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
