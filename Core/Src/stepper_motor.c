@@ -10,7 +10,8 @@
 #include"tim.h"
 #define STEPS_PER_REV      200
 #define MICROSTEPPING      16
-#define STEPS_PER_360      (STEPS_PER_REV * MICROSTEPPING)
+#define GEAR_REDUCTION     5//for reduction
+#define STEPS_PER_360      (STEPS_PER_REV * MICROSTEPPING )
 
 
 void stepper_motor_init(m_cnfg_s *motor_conf, TIM_HandleTypeDef *tim_handle,uint32_t tim_channel, GPIO_TypeDef *dir_portx, uint32_t dir_pin){

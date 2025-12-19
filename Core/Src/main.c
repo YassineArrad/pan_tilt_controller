@@ -24,10 +24,12 @@
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
+#include "cmd_parser.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include"stepper_motor.h"
+#include <string.h>
 #define PACKET_SIZE 7
 
 uint8_t rx_data;
@@ -56,6 +58,7 @@ uint8_t rx_index = 0;
 
 /* USER CODE BEGIN PV */
 m_cnfg_s stepperMotor;
+uint8_t cmd_once = 0 ;
 
 /* USER CODE END PV */
 
@@ -86,6 +89,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
     if (huart->Instance == USART3)
     {
+    	cmd_once = 1;
         rx_buffer[rx_index++] = rx_data;
 
         if (rx_index >= PACKET_SIZE)
@@ -148,7 +152,7 @@ int main(void)
   HAL_GPIO_WritePin(LVL_OE_GPIO_Port, LVL_OE_Pin, 0);
   HAL_GPIO_WritePin(ENN1_GPIO_Port,ENN1_Pin, 0);
   HAL_UART_Receive_IT(&huart3, &rx_data, 1);
-  rotateAngle(&stepperMotor, 90, CW);
+  uint8_t parsed[2]={0};
 //  stepper_Stop(cfg_1);
 
   /* USER CODE END 2 */
@@ -157,10 +161,11 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-//	for(uint8_t i = LED1_Pin; i < LED5_Pin; i++) {
-//	  HAL_GPIO_TogglePin(GPIOE, i);
-//	  HAL_Delay(500);
-//	}
+	  parse_command(rx_buffer, parsed);
+	  if(parsed[0] == 0x08 && cmd_once ==1){
+		  rotateAngle(&stepperMotor, 180, CW);
+		  cmd_once = 0;
+	  }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

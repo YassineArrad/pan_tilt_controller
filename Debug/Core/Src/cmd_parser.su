@@ -1,0 +1,2 @@
+../Core/Src/cmd_parser.c:12:16:calc_checksum	24	static
+../Core/Src/cmd_parser.c:24:5:parse_command	16	static
