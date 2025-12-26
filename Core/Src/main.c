@@ -59,6 +59,7 @@ uint8_t rx_index = 0;
 /* USER CODE BEGIN PV */
 m_cnfg_s stepperMotor;
 uint8_t cmd_once = 0 ;
+uint8_t parsed[2]={0};
 
 /* USER CODE END PV */
 
@@ -72,32 +73,43 @@ void SystemClock_Config(void);
 /* USER CODE BEGIN 0 */
 void HAL_TIM_PWM_PulseFinishedCallback(TIM_HandleTypeDef *htim)
 {
-    if (htim->Instance == TIM1 &&
-        htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1)
+    if(htim->Instance == TIM1)
     {
-//    	HAL_GPIO_TogglePin(STEP2_GPIO_Port, STEP2_Pin);
-        stepperMotor.m_set.counter++;
+    	stepperMotor.m_set.counter++;
 
-        if (stepperMotor.m_set.counter >= stepperMotor.m_set.step)
+        uint32_t s = stepperMotor.m_set.counter;
+        uint32_t total = stepperMotor.m_set.step;
+        uint32_t accel = stepperMotor.m_set.accel_steps;
+
+        // ACCELERATION
+        if(s < accel)
+        {
+            if(stepperMotor.m_set.cur_psc > stepperMotor.m_set.target_psc)
+            	stepperMotor.m_set.cur_psc--;
+        }
+        // DECELERATION
+        else if(s > (total - accel))
+        {
+            if(stepperMotor.m_set.cur_psc < stepperMotor.m_set.start_psc)
+            	stepperMotor.m_set.cur_psc++;
+        }
+
+        TIM1->PSC = stepperMotor.m_set.cur_psc;
+
+        if(stepperMotor.m_set.counter >= stepperMotor.m_set.step)
         {
             stopMotor(&stepperMotor);
         }
     }
 }
 
+
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
     if (huart->Instance == USART3)
     {
     	cmd_once = 1;
-        rx_buffer[rx_index++] = rx_data;
-
-        if (rx_index >= PACKET_SIZE)
-        {
-            rx_index = 0;
-
-        }
-        HAL_UART_Receive_IT(&huart3, &rx_data, 1);
+    	HAL_UART_Receive_IT(&huart3, rx_buffer, PACKET_SIZE);
     }
 }
 
@@ -151,8 +163,8 @@ int main(void)
 //  startMotor(&stepperMotor, CW, 3200);
   HAL_GPIO_WritePin(LVL_OE_GPIO_Port, LVL_OE_Pin, 0);
   HAL_GPIO_WritePin(ENN1_GPIO_Port,ENN1_Pin, 0);
-  HAL_UART_Receive_IT(&huart3, &rx_data, 1);
-  uint8_t parsed[2]={0};
+//  HAL_UART_Receive_IT(&huart3, &rx_data, 1);
+  HAL_UART_Receive_IT(&huart3, rx_buffer, PACKET_SIZE);
 //  stepper_Stop(cfg_1);
 
   /* USER CODE END 2 */
@@ -162,8 +174,9 @@ int main(void)
   while (1)
   {
 	  parse_command(rx_buffer, parsed);
-	  if(parsed[0] == 0x08 && cmd_once ==1){
-		  rotateAngle(&stepperMotor, 180, CW);
+	  if(parsed[0] == CMD_UP && cmd_once == 1 ){
+		  rotateAngle(&stepperMotor, 45, CW,parsed[1]);
+		  rx_buffer[3]=0;
 		  cmd_once = 0;
 	  }
     /* USER CODE END WHILE */
