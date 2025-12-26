@@ -24,15 +24,15 @@
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
-#include "cmd_parser.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include"stepper_motor.h"
+#include"cmd_parser.h"
 #include <string.h>
 #define PACKET_SIZE 7
 
-uint8_t rx_data;
+uint8_t rx_data[PACKET_SIZE];
 uint8_t rx_buffer[PACKET_SIZE];
 uint8_t rx_index = 0;
 
@@ -60,6 +60,7 @@ uint8_t rx_index = 0;
 m_cnfg_s stepperMotor;
 uint8_t cmd_once = 0 ;
 uint8_t parsed[2]={0};
+uint8_t rs_flag = 0;
 
 /* USER CODE END PV */
 
@@ -111,6 +112,14 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     	cmd_once = 1;
     	HAL_UART_Receive_IT(&huart3, rx_buffer, PACKET_SIZE);
     }
+//    if(huart->Instance == USART2)
+//    {
+//    	HAL_UART_Receive_IT(&huart2, rx_data, PACKET_SIZE);
+//    }
+    if(huart->Instance == USART1)
+    {
+    	HAL_UART_Receive_IT(&huart1, rx_data, PACKET_SIZE);
+    }
 }
 
 
@@ -151,7 +160,6 @@ int main(void)
   MX_USART3_UART_Init();
   MX_CAN1_Init();
   MX_I2C1_Init();
-  MX_I2C3_Init();
   MX_SPI2_Init();
   MX_TIM1_Init();
   MX_UART4_Init();
@@ -159,12 +167,15 @@ int main(void)
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
   MX_USART6_UART_Init();
+  MX_I2C3_Init();
   /* USER CODE BEGIN 2 */
 //  startMotor(&stepperMotor, CW, 3200);
   HAL_GPIO_WritePin(LVL_OE_GPIO_Port, LVL_OE_Pin, 0);
   HAL_GPIO_WritePin(ENN1_GPIO_Port,ENN1_Pin, 0);
 //  HAL_UART_Receive_IT(&huart3, &rx_data, 1);
   HAL_UART_Receive_IT(&huart3, rx_buffer, PACKET_SIZE);
+//  HAL_UART_Receive_IT(&huart2,rx_data,PACKET_SIZE);
+  HAL_UART_Receive_IT(&huart1,rx_data,PACKET_SIZE);
 //  stepper_Stop(cfg_1);
 
   /* USER CODE END 2 */
@@ -177,6 +188,8 @@ int main(void)
 	  if(parsed[0] == CMD_UP && cmd_once == 1 ){
 		  rotateAngle(&stepperMotor, 45, CW,parsed[1]);
 		  rx_buffer[3]=0;
+//		  HAL_UART_Transmit_IT(&huart1, rx_buffer, PACKET_SIZE);
+		  HAL_UART_Transmit_IT(&huart2, rx_buffer, PACKET_SIZE);
 		  cmd_once = 0;
 	  }
     /* USER CODE END WHILE */
